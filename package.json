@@ -1,0 +1,38 @@
+{
+  "name": "web980",
+  "version": "1.0.0",
+  "description": "Responsive browser UI for controlling a Roomba through a running rest980 service.",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc --noEmit && vite build",
+    "start": "node server/index.js",
+    "preview": "npm run build && npm start"
+  },
+  "keywords": [
+    "roomba",
+    "irobot",
+    "rest980",
+    "dorita980",
+    "webui"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "compression": "^1.8.1",
+    "express": "^5.2.1",
+    "http-proxy-middleware": "^4.0.0",
+    "lucide-react": "^1.16.0",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6"
+  },
+  "devDependencies": {
+    "@types/node": "^25.9.1",
+    "@types/react": "^19.2.15",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.2",
+    "typescript": "^6.0.3",
+    "vite": "^8.0.14"
+  }
+}

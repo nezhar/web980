@@ -1,0 +1,25 @@
+services:
+  rest980:
+    image: koalazak/rest980:latest
+    container_name: rest980
+    environment:
+      BLID: ${BLID:?Set BLID in your shell or .env file}
+      PASSWORD: ${PASSWORD:?Set PASSWORD in your shell or .env file}
+      ROBOT_IP: ${ROBOT_IP:-}
+      FIRMWARE_VERSION: ${FIRMWARE_VERSION:-2}
+      ENABLE_CLOUD: ${ENABLE_CLOUD:-no}
+      KEEP_ALIVE: ${KEEP_ALIVE:-yes}
+    ports:
+      - "${REST980_PORT:-3000}:3000"
+
+  web980:
+    build: .
+    image: web980:latest
+    container_name: web980
+    depends_on:
+      - rest980
+    environment:
+      REST980_URL: http://rest980:3000
+      PORT: 8080
+    ports:
+      - "${WEB980_PORT:-8080}:8080"
