@@ -3,5 +3,6 @@ dist
 .git
 .DS_Store
 .env
+.env.*
 npm-debug.log*
 docs
