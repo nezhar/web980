@@ -10,7 +10,7 @@ services:
       ENABLE_CLOUD: ${ENABLE_CLOUD:-no}
       KEEP_ALIVE: ${KEEP_ALIVE:-yes}
     ports:
-      - "${REST980_PORT:-3000}:3000"
+      - "127.0.0.1:${REST980_PORT:-3000}:3000"
 
   web980:
     build: .

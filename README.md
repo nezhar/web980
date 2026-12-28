@@ -9,7 +9,8 @@ mapping is browser UI -> web980 proxy -> rest980 REST endpoints.
 
 - Clean, pause, resume, dock, and stop.
 - Live mission status, battery, bin, Wi-Fi signal, and run details.
-- Live map trail when `rest980` exposes pose data through firmware 2 state.
+- Live map trail when `rest980` exposes pose data. Firmware 3 robots such as the i7
+  may not report their position locally, so the trail can stay empty.
 - Cleaning preferences: carpet boost, cleaning passes, edge clean, and full-bin behavior.
 - Weekly start schedule.
 - Saved room or zone commands using `cleanRoom` JSON payloads.
@@ -40,7 +41,7 @@ REST980_URL=http://192.168.1.110:3000 PORT=8080 npm start
 
 ## Container
 
-Build the image:
+Releases are published as `ghcr.io/nezhar/web980`. To build the image yourself:
 
 ```sh
 docker build -t web980:latest .
@@ -67,7 +68,13 @@ BLID=your_blid PASSWORD=your_roomba_password ROBOT_IP=192.168.1.50 docker compos
 ```
 
 The Compose file uses `koalazak/rest980` for the credential-holding container
-and `web980` for the UI.
+and `web980` for the UI. rest980 is only published on `127.0.0.1`.
+
+## Security
+
+Neither web980 nor rest980 has authentication: anyone who can reach the port
+can control the robot. Keep web980 on a trusted network, or put it behind a
+reverse proxy with a login. Do not expose it to the internet.
 
 ## Configuration
 
@@ -125,3 +132,7 @@ Saved room commands are kept in browser `localStorage`, not on the server.
 - iRobot documents cleaning preferences and bin-full behavior here:
   https://support.irobot.co.uk/articles/en_US/Knowledge/10215 and
   https://support.irobot.ca/articles/en_US/Knowledge/30568
+
+## License
+
+[MIT](LICENSE)

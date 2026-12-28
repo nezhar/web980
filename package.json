@@ -17,7 +17,7 @@
     "dorita980",
     "webui"
   ],
-  "author": "",
+  "author": "Harald Nezbeda <hn@nezhar.com>",
   "license": "MIT",
   "dependencies": {
     "compression": "^1.8.1",
