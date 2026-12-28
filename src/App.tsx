@@ -239,7 +239,7 @@ function normalizePreferences(data: AppData): Preferences {
   const cleaningPrefs = isRecord(prefsRecord?.cleaningPreferences)
     ? prefsRecord.cleaningPreferences
     : undefined;
-  const source = cleaningPrefs ?? prefsRecord ?? state;
+  const source = state ?? cleaningPrefs ?? prefsRecord;
 
   let carpetBoost: Preferences['carpetBoost'];
   const rawCarpetBoost = source && typeof source.carpetBoost === 'string' ? source.carpetBoost : undefined;
@@ -266,10 +266,10 @@ function normalizePreferences(data: AppData): Preferences {
 
   const edgeClean = asBoolean(source?.edgeClean) ?? (state?.openOnly === undefined ? undefined : !state.openOnly);
   const alwaysFinish = asBoolean(source?.alwaysFinish) ?? (state?.binPause === undefined ? undefined : !state.binPause);
-  const name = typeof prefsRecord?.name === 'string'
-    ? prefsRecord.name
-    : typeof state?.name === 'string'
-      ? state.name
+  const name = typeof state?.name === 'string'
+    ? state.name
+    : typeof prefsRecord?.name === 'string'
+      ? prefsRecord.name
       : undefined;
 
   return {
@@ -339,7 +339,7 @@ function App() {
 
   const snapshot = useMemo(() => normalizeSnapshot(data), [data]);
   const preferences = useMemo(() => normalizePreferences(data), [data]);
-  const schedule = useMemo(() => normalizeSchedule(data.schedule) ?? normalizeSchedule(data.state), [data.schedule, data.state]);
+  const schedule = useMemo(() => normalizeSchedule(data.state) ?? normalizeSchedule(data.schedule), [data.schedule, data.state]);
   const robotName = preferences.name ?? snapshot.name ?? 'Roomba';
 
   const refresh = useCallback(async () => {
@@ -411,8 +411,19 @@ function App() {
   }, []);
 
   useEffect(() => {
-    void refresh();
-    const timer = window.setInterval(() => void refresh(), 7000);
+    let polling = false;
+    async function poll(): Promise<void> {
+      if (polling) return;
+      polling = true;
+      try {
+        await refresh();
+      } finally {
+        polling = false;
+      }
+    }
+
+    void poll();
+    const timer = window.setInterval(() => void poll(), 7000);
     return () => window.clearInterval(timer);
   }, [refresh]);
 
@@ -448,15 +459,17 @@ function App() {
     }
   }
 
-  async function saveSchedule(nextSchedule: WeekSchedule): Promise<void> {
+  async function saveSchedule(nextSchedule: WeekSchedule): Promise<boolean> {
     setBusyAction('schedule');
     setNotice(undefined);
     try {
       await apiPost('/api/local/config/week', nextSchedule);
       setNotice('Schedule saved');
       await refresh();
+      return true;
     } catch (error) {
       setNotice(error instanceof Error ? error.message : String(error));
+      return false;
     } finally {
       setBusyAction(undefined);
     }
@@ -529,6 +542,7 @@ function App() {
               <button
                 aria-current={activeTab === tab.key ? 'page' : undefined}
                 className="tab-button"
+                aria-label={tab.label}
                 key={tab.key}
                 type="button"
                 onClick={() => setActiveTab(tab.key)}
@@ -558,7 +572,7 @@ function App() {
           <SchedulePanel
             busy={busyAction === 'schedule'}
             schedule={schedule}
-            onSave={(nextSchedule) => void saveSchedule(nextSchedule)}
+            onSave={saveSchedule}
           />
         ) : null}
 
@@ -902,16 +916,23 @@ function SchedulePanel({
   schedule
 }: {
   busy: boolean;
-  onSave: (schedule: WeekSchedule) => void;
+  onSave: (schedule: WeekSchedule) => Promise<boolean>;
   schedule?: WeekSchedule;
 }) {
   const [draft, setDraft] = useState<WeekSchedule>(schedule ?? createDefaultSchedule());
 
+  const [dirty, setDirty] = useState(false);
+
   useEffect(() => {
-    if (schedule) setDraft(schedule);
-  }, [schedule]);
+    if (schedule && !dirty) setDraft(schedule);
+  }, [schedule, dirty]);
+
+  async function save(): Promise<void> {
+    if (await onSave(draft)) setDirty(false);
+  }
 
   function updateDay(index: number, next: Partial<{ enabled: boolean; time: string }>): void {
+    setDirty(true);
     setDraft((current) => {
       const cycle = [...current.cycle];
       const h = [...current.h];
@@ -938,7 +959,7 @@ function SchedulePanel({
           <p className="eyebrow">Robot Settings</p>
           <h2>Weekly Schedule</h2>
         </div>
-        <button className="text-button primary" disabled={busy} type="button" onClick={() => onSave(draft)}>
+        <button className="text-button primary" disabled={busy} type="button" onClick={() => void save()}>
           <Save size={16} />
           <span>{busy ? 'Saving' : 'Save'}</span>
         </button>
